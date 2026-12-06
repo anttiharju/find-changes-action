@@ -9,6 +9,10 @@ inputs:
     description: "If true (default), the action lists both the old and new paths of a renamed file. If false, it lists only the new path for renames that Git detects."
     required: false
     default: "true"
+  output-file:
+    description: "Optional file path for the JSON array. Relative paths start at the workspace directory."
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
@@ -16,7 +20,7 @@ runs:
       id: check
       shell: sh
       env:
-        VERSION: "0.14.0"
+        VERSION: "0.15.0"
       run: |
         "$GITHUB_ACTION_PATH/scripts/cache.sh"
     - name: Generate target triple
@@ -33,14 +37,14 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.check.outputs.directory }}/compare-changes
-        key: compare-changes_0.14.0_${{ steps.target.outputs.triple }}
+        key: compare-changes_0.15.0_${{ steps.target.outputs.triple }}
     - if: steps.check.outputs.installed != 'true' && steps.cache.outputs.cache-hit != 'true'
       name: Download executable
       working-directory: ${{ steps.check.outputs.directory }}
       shell: sh
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: "0.14.0"
+        VERSION: "0.15.0"
         TARGET: ${{ steps.target.outputs.triple }}
       run: |
         "$GITHUB_ACTION_PATH/scripts/install.sh"
@@ -49,9 +53,9 @@ runs:
       env:
         BINARY: "${{ steps.check.outputs.directory }}/compare-changes"
         TARGET: ${{ steps.target.outputs.triple }}
-        MACOS_ARM_SHA: "3cb419d08c40eda330c1f8f380c37459026cd1acd2bf1a485b849563c238b18a"
-        LINUX_ARM_SHA: "3fc495cc3b16a4114bc1d4e1ca4a22b825d8d5be18658092f1129d41a160de8a"
-        LINUX_X64_SHA: "4e6e94fd1812851fc7dd97ea577aabe259c9e9a7b3a6f0c83364880eae8f248b"
+        MACOS_ARM_SHA: "aa3731ad9ce77bcd6273083cabc0b815d655f5713dd893e5d6e72cfe543876f5"
+        LINUX_ARM_SHA: "9b2bc5dc24eef92580e7599daf75712100521048d92d77d4ccc8e2da2b934530"
+        LINUX_X64_SHA: "62b5d8f3c5729c537811a669c31635ee92762e234dedc0690b3e37ff90741caf"
       run: |
         "$GITHUB_ACTION_PATH/scripts/verify.sh"
     - name: Prepare checkout
@@ -75,6 +79,7 @@ runs:
       env:
         BINARY: ${{ steps.check.outputs.directory }}/compare-changes
         INCLUDE_RENAMED_PATHS: "${{ inputs.include-old-path-on-rename }}"
+        OUTPUT_FILE: "${{ inputs.output-file }}"
       run: |
         "$GITHUB_ACTION_PATH/scripts/run.sh"
 
@@ -95,6 +100,7 @@ runs:
         GIT_CONFIG_COUNT: "1"
         GIT_CONFIG_KEY_0: http.${{ github.server_url }}/.extraheader
         INCLUDE_RENAMED_PATHS: "${{ inputs.include-old-path-on-rename }}"
+        OUTPUT_FILE: "${{ inputs.output-file }}"
       run: |
         "$GITHUB_ACTION_PATH/scripts/run-push.sh"
 
